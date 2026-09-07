@@ -1,0 +1,753 @@
+Được. Mình đã đọc code level hiện tại của bạn. Level 1 đang dùng hệ tọa độ grid, có `Road`, `Ladder`, `PressurePlate`, `InactiveRoad`, `Goal`, cùng `shadowMaxSteps = 8`.  
+
+Mình nghĩ nên thiết kế level theo kiểu **mỗi màn giới thiệu đúng một ý tưởng mới**, chứ không tăng độ khó chỉ bằng cách làm map to hơn.
+
+## Quy ước pseudo code
+
+Mình dùng format:
+
+```text
+LEVEL
+- size
+- shadowMaxSteps
+- start
+- goal
+
+TILES
+- Road(...)
+- Wall(...)
+- Ladder(...)
+- Switch(...)
+- Door(...)
+- InactiveRoad(...)
+
+SOLUTION
+- Recording = [RIGHT, DOWN, ...]
+- Shadow activates = ...
+- Player final route = ...
+```
+
+Tọa độ `(0,0)` là góc dưới trái, giống code hiện tại của bạn.
+
+---
+
+# LEVEL 1 — First Echo
+
+Đây chính là level hiện tại, dùng để tutorial.
+
+```text
+Start (0,2)
+Goal  (8,0)
+
+shadowMaxSteps = 8
+
+Map:
+
+      S ────┐
+            │
+            │ Ladder
+            │
+      ● ───────── ░ ─ G
+```
+
+Mục đích:
+
+```text
+1. Player học di chuyển
+2. Player đi xuống Ladder
+3. Shadow ghi nhớ 8 bước
+4. Shadow đi vào PressurePlate
+5. InactiveRoad được kích hoạt
+6. Player đi qua đường vừa mở
+```
+
+**Difficulty: ★**
+
+---
+
+# LEVEL 2 — Don't Follow Me
+
+Lần đầu tiên bắt người chơi hiểu rằng:
+
+> Đường mình đi và đường Shadow đi có thể khác nhau.
+
+```text
+shadowMaxSteps = 8
+
+S ──┬───────┐
+    │       │
+    │       ●
+    │       │
+    └───────┴── G
+```
+
+Switch nằm ở `(6,1)`.
+
+Player không được đi thẳng đến switch rồi quay lại vì Shadow sẽ bắt kịp.
+
+### Ý tưởng solution
+
+```text
+Recording:
+
+RIGHT
+RIGHT
+DOWN
+DOWN
+RIGHT
+RIGHT
+UP
+UP
+```
+
+Shadow:
+
+```text
+S
+→
+→
+↓
+↓
+→
+→
+↑
+↑
+    ↓
+    ●
+```
+
+Trong khi Shadow kích hoạt switch, Player đi đường dưới để tiến tới Goal.
+
+**Difficulty: ★★**
+
+---
+
+# LEVEL 3 — Bridge
+
+Giới thiệu **InactiveRoad**.
+
+```text
+shadowMaxSteps = 10
+
+S ────┐
+      │
+      ●────░░░░─── G
+      │
+──────┘
+```
+
+`░░░░` = InactiveRoad.
+
+Switch bắt buộc phải được Shadow kích hoạt.
+
+### Solution concept
+
+```text
+Recording:
+→ → ↓ ↓ ← ← ↑ ↑ → →
+
+Shadow:
+             ↓
+             ●
+             ↓
+        Bridge ON
+```
+
+Player sau đó đi tới bridge.
+
+**Difficulty: ★★**
+
+---
+
+# LEVEL 4 — Cross Paths
+
+Bắt đầu cho Player và Shadow **đi cùng một khu vực nhưng khác thời điểm**.
+
+```text
+┌──────────────┐
+│ S → → →      │
+│       ↓      │
+│ ● ← ← ←      │
+│       ↓   G  │
+└──────────────┘
+```
+
+Switch ở giữa.
+
+Điểm quan trọng:
+
+```text
+Player không được đứng ở vị trí
+Shadow sẽ đi qua sau này.
+```
+
+### Mục tiêu
+
+Tạo một loop:
+
+```text
+Player:
+→ → ↓ ↓ ← ←
+
+Shadow:
+→ → ↓ ↓ ← ←
+```
+
+nhưng Player phải thoát ra trước khi Shadow quay lại.
+
+**Difficulty: ★★★**
+
+---
+
+# LEVEL 5 — The Long Way Around
+
+Đây là level đầu tiên khiến người chơi nhận ra:
+
+> Đôi khi mình phải đi **xa hơn** để Shadow đi đúng chỗ.
+
+```text
+S ────────┐
+          │
+          ●─────── G
+          │
+┌─────────┘
+│
+└──────────────────
+```
+
+Đường ngắn nhất:
+
+```text
+S → → → → → G
+```
+
+**không giải được**.
+
+Người chơi bắt buộc tạo recording:
+
+```text
+→
+↓
+↓
+←
+←
+↑
+→
+→
+→
+```
+
+Shadow đi vòng và chạm Switch.
+
+**Difficulty: ★★★**
+
+---
+
+# LEVEL 6 — Two Switches
+
+Thêm switch thứ hai.
+
+```text
+S ─── ●A ────────┐
+      │           │
+      │           ●B
+      │           │
+      └───────────┴── G
+```
+
+Có:
+
+```text
+Switch A → Door A
+Switch B → Door B
+```
+
+Nhưng **A phải mở trước B**.
+
+### Puzzle
+
+Shadow phải đi:
+
+```text
+S
+ ↓
+ ●A
+ ↓
+ ...
+ ●B
+```
+
+Nếu recording sai thứ tự:
+
+```text
+B trước A
+```
+
+→ không giải được.
+
+**Difficulty: ★★★**
+
+---
+
+# LEVEL 7 — The Meeting Point
+
+Đây là level bắt đầu dùng **collision với Shadow** làm puzzle chính.
+
+```text
+┌─────────────┐
+│ S → →       │
+│     │       │
+│     │ ●     │
+│     │       │
+│     └──── G │
+└─────────────┘
+```
+
+Có một corridor hẹp.
+
+Player phải:
+
+```text
+1. đưa Shadow vào corridor
+2. chạy sang nhánh khác
+3. tránh vị trí Shadow sẽ xuất hiện
+4. tới Goal
+```
+
+Ở level này người chơi bắt đầu phải:
+
+> **dự đoán vị trí Shadow trước khi thực hiện bước tiếp theo.**
+
+**Difficulty: ★★★**
+
+---
+
+# LEVEL 8 — False Shortcut
+
+Đặt một đường cực kỳ hấp dẫn nhưng là bẫy.
+
+```text
+       ┌──────── G
+       │
+S ─────┤
+       │
+       ●────░░░░
+```
+
+Nếu player đi đường trên:
+
+> Shadow chắn đường về Goal.
+
+Đường đúng:
+
+```text
+S
+↓
+↓
+→
+→
+●
+...
+```
+
+Tức là:
+
+> **đường ngắn nhất không phải đường đúng.**
+
+**Difficulty: ★★★**
+
+---
+
+# LEVEL 9 — Shadow Bait
+
+Một switch nằm gần Goal nhưng **chỉ Shadow mới có thể chạm vào mà không mắc kẹt**.
+
+```text
+S ──────────────┐
+                │
+        ●       │
+        │       G
+        └───────┘
+```
+
+Player đi vào switch trước:
+
+> Shadow sau đó chạm Player.
+
+Nhưng nếu Player để Shadow đi trước:
+
+> cửa mở → Player đi qua.
+
+Puzzle yêu cầu:
+
+```text
+Shadow acts first.
+Player acts second.
+```
+
+Đây là lúc game bắt đầu có cảm giác **lập trình Shadow**.
+
+**Difficulty: ★★★★**
+
+---
+
+# LEVEL 10 — Loop
+
+Đây là level mình rất thích cho game của bạn.
+
+Map có dạng vòng:
+
+```text
+┌─────────────┐
+│ S → → → ●   │
+│             │
+│     ┌───────┤
+│     │       G
+│     └───────┘
+└─────────────┘
+```
+
+Shadow sẽ replay route.
+
+Player phải lợi dụng việc Shadow đi một vòng để:
+
+```text
+Shadow:
+→ → → ●
+        ↓
+        ↓
+        ←
+        ←
+        ↑
+
+Player:
+đi theo hướng ngược lại
+```
+
+Hai thực thể giống như đang **chơi trò mèo vờn chuột**, nhưng hoàn toàn deterministic.
+
+**Difficulty: ★★★★**
+
+---
+
+# LEVEL 11 — Narrow Corridor
+
+Một corridor chỉ rộng 1 tile.
+
+```text
+█████████████
+█ S → → → ● █
+██████ ██████
+      █
+      █
+      █
+      G
+```
+
+Shadow sẽ đi qua corridor.
+
+Player phải tính:
+
+> lúc nào mình đi vào corridor?
+
+Nếu vào quá sớm:
+
+```text
+Player × Shadow
+```
+
+Nếu vào quá muộn:
+
+```text
+Door closes
+```
+
+Đây là level đầu tiên tập trung mạnh vào **timing**.
+
+**Difficulty: ★★★★**
+
+---
+
+# LEVEL 12 — Three Choices
+
+Cho Player ba nhánh:
+
+```text
+             ┌── ●A ──┐
+             │        │
+S ───────────┼── ●B ──┼── G
+             │        │
+             └── ●C ──┘
+```
+
+Chỉ một switch mở đúng đường.
+
+Nhưng Player không biết trước.
+
+Mỗi lần thử:
+
+```text
+Shadow recording
+→ Shadow replay
+→ Observe result
+→ Reset
+```
+
+Đây cũng là một level tốt để giới thiệu:
+
+> **Restart không phải thất bại, mà là một phần của puzzle.**
+
+**Difficulty: ★★★★**
+
+---
+
+# LEVEL 13 — Two Shadows
+
+Nếu sau này hệ thống cho phép giữ lại nhiều recording:
+
+```text
+Shadow A = Recording 1
+Shadow B = Recording 2
+Player    = Current
+```
+
+Map:
+
+```text
+S ─────── ●A ───────┐
+                    │
+          ●B ───────┤
+                    G
+```
+
+Mục tiêu:
+
+```text
+Shadow A → Switch A
+Shadow B → Switch B
+Player   → Goal
+```
+
+Ba entity cùng tồn tại.
+
+Đây có thể là bước chuyển từ:
+
+> puzzle đơn
+
+sang:
+
+> **multi-agent puzzle**
+
+**Difficulty: ★★★★★**
+
+---
+
+# LEVEL 14 — The Wrong Shadow
+
+Bắt đầu đảo ngược mechanic.
+
+Shadow **không còn replay từ Start** mà xuất hiện tại một vị trí đã định.
+
+```text
+Shadow Start = (5,2)
+Player Start = (0,0)
+```
+
+Recording:
+
+```text
+→ → ↑ → ↓
+```
+
+Shadow replay từ `(5,2)`.
+
+Lúc này người chơi phải suy nghĩ:
+
+> "Nếu cùng một sequence nhưng xuất phát ở chỗ khác thì Shadow sẽ đi đâu?"
+
+Cực tốt để phá thói quen giải level cũ.
+
+**Difficulty: ★★★★★**
+
+---
+
+# LEVEL 15 — Echo Chamber
+
+Màn boss đầu tiên.
+
+```text
+┌───────────────────────┐
+│ S       ●A            │
+│ │       │             │
+│ │   ┌───┘             │
+│ │   │                 │
+│ └───┼───────●B──────┐ │
+│     │               │ │
+│     └────░░░░░──────┘ G
+└───────────────────────┘
+```
+
+Có:
+
+```text
+Switch A
+   ↓
+mở Door A
+
+Switch B
+   ↓
+mở Bridge B
+```
+
+Nhưng:
+
+```text
+A phải được Shadow kích hoạt
+B phải được Player kích hoạt
+```
+
+và cuối cùng:
+
+```text
+Player → Bridge → Goal
+```
+
+Trong khi:
+
+```text
+Shadow đang replay
+```
+
+và có thể giết Player.
+
+Đây có thể là màn kết thúc World 1.
+
+**Difficulty: ★★★★★**
+
+---
+
+# Mình còn muốn thêm một progression quan trọng
+
+Thay vì chỉ:
+
+```text
+Level 1
+Level 2
+...
+Level 50
+```
+
+chia game thành **World**.
+
+### WORLD 1 — Learn the Shadow
+
+```text
+01  Movement
+02  Shadow
+03  Switch
+04  Door
+05  Avoid Shadow
+```
+
+### WORLD 2 — Manipulate
+        
+```text
+06  Long route
+07  Timing
+08  Narrow path
+09  Multiple switches
+10  Loop
+```
+
+### WORLD 3 — Collaborate
+
+```text
+11  Two switches
+12  Multiple interaction
+13  Two shadows
+14  Shadow positioning
+15  Complex synchronization
+```
+
+### WORLD 4 — Break the Rule
+
+Sau đó mới bắt đầu chơi với:
+
+```text
+Shadow moves in reverse
+Shadow has different speed
+Shadow starts elsewhere
+Shadow mirrors movement
+Shadow only copies some movements
+Player can stop Shadow temporarily
+```
+
+---
+
+# Một thứ mình cực kỳ khuyên cho game này
+
+Đừng cố tạo map bằng tay bằng hàng trăm dòng:
+
+```csharp
+CreateLogicalTile(...)
+CreateLogicalTile(...)
+CreateLogicalTile(...)
+```
+
+như level hiện tại. Nó sẽ **rất mệt khi bạn có 50–100 level**.
+
+Nên chuyển sang pseudo data kiểu:
+
+```text
+Level {
+    id: 15
+    width: 10
+    height: 8
+
+    start: (0, 2)
+    goal: (9, 0)
+
+    shadowMaxSteps: 12
+
+    tiles:
+        Road(...)
+        Wall(...)
+        Ladder(...)
+
+    switches:
+        Switch {
+            position: (4, 2)
+            target: DoorA
+            activator: Shadow
+        }
+
+    doors:
+        DoorA {
+            position: (7, 2)
+        }
+}
+```
+
+Sau đó Unity chỉ cần:
+
+```text
+LoadLevel(levelData)
+        ↓
+GenerateGrid()
+        ↓
+GeneratePlayer()
+        ↓
+GenerateShadow()
+        ↓
+GenerateSwitches()
+        ↓
+GenerateDoors()
+```
+
+Lúc ấy **AI agent + Unity MCP sẽ cực kỳ có đất diễn**: bạn có thể bảo Antigravity:
+
+> "Create 10 new levels using the existing level schema. Each level must introduce only one new mechanic and be solvable within the specified shadow step count."
+
+Nó có thể tạo file level thay vì phải viết thêm vài trăm dòng `CreateLogicalTile()` cho từng màn.
+
+**Mình thấy đây mới là hướng rất hợp với project của bạn:** gameplay code giữ cố định, còn level trở thành dữ liệu. Khi đó việc scale từ 10 → 50 → 100 level sẽ nhẹ hơn rất nhiều.
